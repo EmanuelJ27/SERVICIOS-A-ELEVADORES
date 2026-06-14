@@ -1,0 +1,1037 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Servicios a Elevadores</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.0.0/tabler-icons.min.css">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<style>
+:root{--bg:#f7f6f3;--surface:#fff;--surface2:#f1f0ec;--border:rgba(0,0,0,.10);--border-strong:rgba(0,0,0,.20);--text:#1a1a18;--text-muted:#6b6b67;--text-hint:#9b9b97;--blue-50:#E6F1FB;--blue-600:#185FA5;--blue-800:#0C447C;--green-50:#EAF3DE;--green-600:#3B6D11;--green-800:#27500A;--amber-50:#FAEEDA;--amber-600:#854F0B;--amber-800:#633806;--red-50:#FCEBEB;--red-600:#A32D2D;--red-800:#791F1F;--gray-50:#F1EFE8;--gray-600:#5F5E5A;--teal-50:#E1F5EE;--teal-600:#0F6E56;--teal-800:#085041;--purple-50:#F0EBF8;--purple-600:#6B3FA0;--r:10px;--rsm:6px}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.5}
+header{background:var(--surface);border-bottom:.5px solid var(--border);padding:0 24px;display:flex;align-items:center;justify-content:space-between;height:56px;position:sticky;top:0;z-index:100}
+.logo{display:flex;align-items:center;gap:10px;font-weight:600;font-size:15px}
+.logo i{font-size:20px;color:var(--blue-600)}
+.header-right{display:flex;align-items:center;gap:10px}
+.month-selector{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--text-muted)}
+.month-selector select{border:.5px solid var(--border);border-radius:var(--rsm);padding:6px 10px;font-size:13px;background:var(--surface);color:var(--text);outline:none;cursor:pointer}
+.btn-icon{background:none;border:.5px solid var(--border);border-radius:var(--rsm);padding:6px 10px;cursor:pointer;font-size:13px;color:var(--text-muted);display:inline-flex;align-items:center;gap:5px;transition:all .15s}
+.btn-icon:hover{background:var(--surface2);color:var(--text)}
+.btn-danger-icon{background:none;border:.5px solid var(--border);border-radius:var(--rsm);padding:6px 10px;cursor:pointer;font-size:13px;color:var(--red-600);display:inline-flex;align-items:center;gap:5px;transition:all .15s}
+.btn-danger-icon:hover{background:var(--red-50)}
+.main{max-width:1500px;margin:0 auto;padding:24px 20px}
+.tabs{display:flex;gap:4px;margin-bottom:20px;background:var(--surface2);border-radius:var(--r);padding:4px;width:fit-content}
+.tab{padding:7px 16px;border-radius:var(--rsm);cursor:pointer;font-size:13px;font-weight:500;color:var(--text-muted);border:none;background:transparent;transition:all .15s}
+.tab.active{background:var(--surface);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.tab:hover:not(.active){color:var(--text);background:rgba(255,255,255,.5)}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px;margin-bottom:24px}
+.stat-card{background:var(--surface);border:.5px solid var(--border);border-radius:var(--r);padding:16px}
+.stat-label{font-size:12px;color:var(--text-muted);margin-bottom:4px}
+.stat-value{font-size:26px;font-weight:500;line-height:1}
+.stat-sub{font-size:11px;color:var(--text-hint);margin-top:4px}
+.stat-card.blue .stat-value{color:var(--blue-600)}
+.stat-card.green .stat-value{color:var(--green-600)}
+.stat-card.amber .stat-value{color:var(--amber-600)}
+.stat-card.teal .stat-value{color:var(--teal-600)}
+.progress-bar{height:5px;background:var(--surface2);border-radius:3px;overflow:hidden;margin-top:8px}
+.progress-fill{height:100%;border-radius:3px;background:var(--green-600);transition:width .3s}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.search-box{display:flex;align-items:center;gap:8px;background:var(--surface);border:.5px solid var(--border);border-radius:var(--rsm);padding:0 12px;flex:1;min-width:200px;max-width:300px}
+.search-box i{color:var(--text-hint);font-size:16px}
+.search-box input{border:none;outline:none;background:transparent;font-size:13px;color:var(--text);padding:8px 0;width:100%}
+.search-box input::placeholder{color:var(--text-hint)}
+select{background:var(--surface);border:.5px solid var(--border);border-radius:var(--rsm);padding:8px 10px;font-size:13px;color:var(--text);outline:none;cursor:pointer}
+.btn-primary{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;background:var(--blue-600);color:#fff;border:none;border-radius:var(--rsm);font-size:13px;font-weight:500;cursor:pointer;transition:background .15s;white-space:nowrap}
+.btn-primary:hover{background:var(--blue-800)}
+.btn-secondary{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;background:var(--surface);color:var(--text);border:.5px solid var(--border-strong);border-radius:var(--rsm);font-size:13px;font-weight:500;cursor:pointer;transition:background .15s}
+.btn-secondary:hover{background:var(--surface2)}
+.btn-danger{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;background:var(--red-600);color:#fff;border:none;border-radius:var(--rsm);font-size:13px;font-weight:500;cursor:pointer;transition:background .15s}
+.btn-danger:hover{background:var(--red-800)}
+.table-wrap{background:var(--surface);border:.5px solid var(--border);border-radius:var(--r);overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead th{background:var(--surface2);padding:10px 12px;text-align:left;font-weight:500;font-size:11px;color:var(--text-muted);border-bottom:.5px solid var(--border);white-space:nowrap;text-transform:uppercase;letter-spacing:.04em}
+tbody tr{border-bottom:.5px solid var(--border);transition:background .1s}
+tbody tr:last-child{border-bottom:none}
+tbody tr:hover{background:var(--bg)}
+tbody td{padding:9px 12px;color:var(--text);vertical-align:middle}
+.td-cliente{font-weight:500;min-width:160px}
+.td-small{color:var(--text-muted);font-size:12px}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:500;white-space:nowrap}
+.badge-pendiente{background:var(--amber-50);color:var(--amber-800)}
+.badge-realizado{background:var(--green-50);color:var(--green-800)}
+.badge-pdf{background:var(--teal-50);color:var(--teal-800)}
+.badge-sinpdf{background:var(--red-50);color:var(--red-800)}
+.hoja-badge{font-size:11px;font-family:monospace;background:var(--gray-50);color:var(--gray-600);padding:2px 8px;border-radius:4px}
+.actions-cell{display:flex;gap:4px;align-items:center}
+.action-btn{background:none;border:.5px solid var(--border);border-radius:var(--rsm);padding:4px 8px;cursor:pointer;color:var(--text-muted);font-size:12px;display:inline-flex;align-items:center;gap:4px;transition:all .15s}
+.action-btn:hover{background:var(--surface2);color:var(--text)}
+.action-btn.danger:hover{background:var(--red-50);color:var(--red-600);border-color:var(--red-600)}
+.action-btn.primary:hover{background:var(--blue-50);color:var(--blue-600);border-color:var(--blue-600)}
+.action-btn.success:hover{background:var(--green-50);color:var(--green-600);border-color:var(--green-600)}
+.empty-state{text-align:center;padding:48px 24px;color:var(--text-muted)}
+.empty-state i{font-size:32px;color:var(--text-hint);margin-bottom:12px;display:block}
+
+/* Modal */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:200;align-items:center;justify-content:center;padding:20px}
+.modal-overlay.open{display:flex}
+.modal{background:var(--surface);border-radius:var(--r);padding:24px;width:100%;max-width:580px;max-height:92vh;overflow-y:auto;box-shadow:0 8px 40px rgba(0,0,0,.18)}
+.modal-sm{max-width:440px}
+.modal-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:20px}
+.modal-title{font-size:16px;font-weight:600}
+.modal-subtitle{font-size:12px;color:var(--text-muted);margin-top:2px}
+.modal-close{background:none;border:none;cursor:pointer;color:var(--text-hint);font-size:22px;padding:2px;line-height:1}
+.modal-close:hover{color:var(--text)}
+.modal-section{border-top:.5px solid var(--border);padding-top:16px;margin-top:16px}
+.modal-section-title{font-size:11px;font-weight:500;color:var(--text-muted);margin-bottom:12px;text-transform:uppercase;letter-spacing:.05em}
+.modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:20px}
+.status-bar{display:flex;align-items:center;gap:8px;padding:10px 14px;border-radius:var(--rsm);margin-bottom:16px;font-size:13px}
+.status-bar.pendiente{background:var(--amber-50);color:var(--amber-800)}
+.status-bar.realizado{background:var(--green-50);color:var(--green-800)}
+
+/* Form */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form-field{display:flex;flex-direction:column;gap:4px}
+.form-field.full{grid-column:1/-1}
+.form-field label{font-size:11px;font-weight:500;color:var(--text-muted);text-transform:uppercase;letter-spacing:.04em}
+.form-field input,.form-field select,.form-field textarea{border:.5px solid var(--border-strong);border-radius:var(--rsm);padding:8px 10px;font-size:13px;color:var(--text);outline:none;background:var(--surface);width:100%;transition:border .15s}
+.form-field input:focus,.form-field select:focus,.form-field textarea:focus{border-color:var(--blue-600)}
+.form-field textarea{resize:vertical;min-height:60px;font-family:inherit}
+
+/* PDF */
+.pdf-zone{border:1.5px dashed var(--border-strong);border-radius:var(--r);padding:24px;text-align:center;cursor:pointer;transition:all .15s;position:relative}
+.pdf-zone:hover,.pdf-zone.drag-over{border-color:var(--blue-600);background:var(--blue-50)}
+.pdf-zone input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.pdf-zone-icon{font-size:28px;color:var(--text-hint);margin-bottom:6px}
+.pdf-zone.has-file .pdf-zone-icon{color:var(--green-600)}
+.pdf-zone-text{font-size:13px;color:var(--text-muted)}
+.pdf-zone-hint{font-size:11px;color:var(--text-hint);margin-top:3px}
+.pdf-file-name{font-size:12px;color:var(--green-600);font-weight:500;margin-top:6px}
+.pdf-actions{display:flex;gap:8px;justify-content:center;margin-top:12px}
+
+/* Detail info */
+.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:4px}
+.info-field label{font-size:11px;color:var(--text-muted);font-weight:500;display:block;margin-bottom:2px;text-transform:uppercase;letter-spacing:.04em}
+.info-field p{font-size:13px;color:var(--text)}
+.cortesia-badge{display:inline-block;background:var(--purple-50);color:var(--purple-600);padding:4px 10px;border-radius:4px;font-size:12px;margin-top:4px}
+
+/* Month modal */
+.month-form-row{display:flex;gap:10px;align-items:flex-end;margin-bottom:12px}
+.month-form-row .form-field{flex:1}
+
+/* Toast */
+.toast{position:fixed;bottom:24px;right:24px;background:var(--text);color:#fff;padding:12px 18px;border-radius:var(--r);font-size:13px;display:flex;align-items:center;gap:8px;z-index:400;opacity:0;transform:translateY(8px);transition:all .25s;pointer-events:none;max-width:320px}
+.toast.show{opacity:1;transform:translateY(0)}
+.toast.success{background:var(--green-600)}
+.toast.error{background:var(--red-600)}
+
+/* Confirm dialog */
+.confirm-modal{max-width:380px}
+.confirm-msg{font-size:14px;color:var(--text);margin:8px 0 20px}
+
+@media(max-width:768px){
+  .form-grid{grid-template-columns:1fr}
+  .info-grid{grid-template-columns:1fr}
+  .stats-grid{grid-template-columns:1fr 1fr}
+  .toolbar{flex-direction:column;align-items:stretch}
+  .search-box{max-width:100%}
+  .header-right{gap:6px}
+}
+@keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo"><i class="ti ti-elevator"></i> Servicios a Elevadores</div>
+  <div class="header-right">
+    <span id="syncStatus" class="btn-icon" style="cursor:default"><i class="ti ti-loader-2"></i> Conectando…</span>
+    <div class="month-selector">
+      <i class="ti ti-calendar" style="color:var(--text-muted)"></i>
+      <select id="monthSelect"></select>
+    </div>
+    <button class="btn-icon" id="btnAddMonth"><i class="ti ti-plus"></i> Nuevo mes</button>
+    <button class="btn-danger-icon" id="btnDeleteMonth"><i class="ti ti-trash"></i></button>
+  </div>
+</header>
+
+<div id="loadingOverlay" style="position:fixed;inset:0;background:var(--bg);z-index:500;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px">
+  <i class="ti ti-loader-2" style="font-size:32px;color:var(--blue-600);animation:spin 1s linear infinite"></i>
+  <p style="color:var(--text-muted);font-size:13px">Cargando datos compartidos…</p>
+</div>
+
+<div class="main">
+  <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:20px">
+    <div class="tabs" id="tabContainer">
+      <button class="tab active" data-tab="iguala">Iguala</button>
+      <button class="tab" data-tab="cortesia">Con Cortesía</button>
+    </div>
+    <button class="btn-primary" id="btnAddClient"><i class="ti ti-user-plus"></i> Agregar cliente</button>
+  </div>
+
+  <div class="stats-grid" id="statsGrid"></div>
+
+  <div class="toolbar">
+    <div class="search-box">
+      <i class="ti ti-search"></i>
+      <input type="text" id="searchInput" placeholder="Buscar cliente, técnico…">
+    </div>
+    <select id="filterEstatus"><option value="">Todos los estatus</option><option value="REALIZADO">Realizado</option><option value="PENDIENTE">Pendiente</option></select>
+    <select id="filterTecnico"><option value="">Todos los técnicos</option></select>
+    <select id="filterUbicacion"><option value="">Todas las ubicaciones</option></select>
+    <select id="filterPDF"><option value="">PDF — todos</option><option value="con">Con PDF</option><option value="sin">Sin PDF</option></select>
+    <select id="filterProg"><option value="">Todos los días</option></select>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead id="tableHead"></thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+    <div id="emptyState" class="empty-state" style="display:none"><i class="ti ti-search-off"></i><p>No se encontraron registros.</p></div>
+  </div>
+</div>
+
+<!-- Modal detalle/PDF (editable inline) -->
+<div class="modal-overlay" id="modalDetail">
+  <div class="modal">
+    <div class="modal-header">
+      <div><p class="modal-title" id="detailTitle">—</p><p class="modal-subtitle" id="detailSubtitle">—</p></div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button class="btn-icon" id="detailEditBtn" title="Editar todos los datos"><i class="ti ti-pencil"></i> Editar</button>
+        <button class="modal-close" id="detailClose"><i class="ti ti-x"></i></button>
+      </div>
+    </div>
+
+    <!-- Edición rápida: estatus + hoja -->
+    <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-bottom:16px;padding:14px;background:var(--surface2);border-radius:var(--rsm)">
+      <div class="form-field" style="flex:1;min-width:140px">
+        <label><i class="ti ti-toggle-right" style="margin-right:4px"></i>Estatus del cliente</label>
+        <select id="detailEstatus">
+          <option value="PENDIENTE">Pendiente</option>
+          <option value="REALIZADO">Realizado</option>
+        </select>
+      </div>
+      <div class="form-field" style="flex:1;min-width:140px">
+        <label><i class="ti ti-file-text" style="margin-right:4px"></i>Hoja de servicio #</label>
+        <input type="text" id="detailHoja" placeholder="Ej: 8886">
+      </div>
+      <button class="btn-primary" id="btnSaveQuick" style="height:36px;align-self:flex-end"><i class="ti ti-device-floppy"></i> Guardar</button>
+    </div>
+
+    <div id="detailStatusBar" class="status-bar pendiente"><i class="ti ti-clock"></i><span id="detailStatusText">Pendiente</span></div>
+    <div class="info-grid" id="detailGrid"></div>
+    <div class="modal-section" id="detailContactSection">
+      <p class="modal-section-title">Contacto</p>
+      <div class="info-grid" id="detailContact"></div>
+    </div>
+    <div class="modal-section">
+      <p class="modal-section-title">Hoja de servicio PDF</p>
+      <p style="font-size:12px;color:var(--text-muted);margin-bottom:12px">El estatus permanece <strong>Pendiente</strong> hasta subir el PDF firmado.</p>
+      <div class="pdf-zone" id="pdfDropZone">
+        <input type="file" accept="application/pdf" id="pdfFileInput">
+        <div class="pdf-zone-icon"><i class="ti ti-file-type-pdf" id="pdfIcon"></i></div>
+        <p class="pdf-zone-text" id="pdfDropText">Arrastra el PDF o haz clic para seleccionar</p>
+        <p class="pdf-zone-hint">Solo archivos PDF</p>
+        <p class="pdf-file-name" id="pdfFileName" style="display:none"></p>
+      </div>
+      <div class="pdf-actions" id="pdfActions" style="display:none">
+        <button class="btn-secondary" id="btnDeletePDF"><i class="ti ti-trash"></i> Cancelar selección</button>
+        <button class="btn-primary" id="btnSavePDF"><i class="ti ti-upload"></i> Confirmar PDF</button>
+      </div>
+      <div id="pdfConfirmed" style="display:none;margin-top:12px">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--green-50);padding:10px 14px;border-radius:var(--rsm)">
+          <span style="font-size:12px;color:var(--green-800);display:flex;align-items:center;gap:6px"><i class="ti ti-file-check"></i><span id="pdfConfirmedName">—</span></span>
+          <button class="action-btn danger" id="btnRemovePDF"><i class="ti ti-trash"></i> Eliminar PDF</button>
+        </div>
+      </div>
+    </div>
+    <div class="modal-actions"><button class="btn-secondary" id="detailCancel">Cerrar</button></div>
+  </div>
+</div>
+
+<!-- Modal agregar/editar cliente -->
+<div class="modal-overlay" id="modalClient">
+  <div class="modal">
+    <div class="modal-header">
+      <div><p class="modal-title" id="clientModalTitle">Agregar cliente</p></div>
+      <button class="modal-close" id="clientClose"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="form-grid" id="clientForm">
+      <div class="form-field full"><label>Cliente *</label><input type="text" id="fCliente" placeholder="Nombre del cliente"></div>
+      <div class="form-field"><label>Ubicación</label><input type="text" id="fUbicacion" placeholder="SD, STGO, SDE…"></div>
+      <div class="form-field"><label>Técnico</label><input type="text" id="fTecnico" placeholder="JOSENRY, DAYAN…"></div>
+      <div class="form-field"><label>Cantidad equipos</label><input type="number" id="fCantidad" placeholder="1" min="1"></div>
+      <div class="form-field"><label>Paradas</label><input type="text" id="fParadas" placeholder="6"></div>
+      <div class="form-field"><label>Programación (día)</label><input type="text" id="fProg" placeholder="15"></div>
+      <div class="form-field"><label>Hoja de servicio #</label><input type="text" id="fHoja" placeholder="8886"></div>
+      <div class="form-field"><label>Código SAP</label><input type="text" id="fSap" placeholder="C004490"></div>
+      <div class="form-field"><label>Estatus</label>
+        <select id="fEstatus"><option value="PENDIENTE">Pendiente</option><option value="REALIZADO">Realizado</option></select>
+      </div>
+      <div class="form-field"><label>Tipo</label>
+        <select id="fTipo"><option value="Iguala">Iguala</option><option value="Cortesia">Cortesía</option><option value="Requerimiento">Requerimiento</option></select>
+      </div>
+      <div class="form-field full"><label>Teléfono de referencia</label><input type="text" id="fTel" placeholder="809-000-0000"></div>
+      <div class="form-field full"><label>Correo</label><input type="text" id="fCorreo" placeholder="correo@ejemplo.com"></div>
+      <div class="form-field full" id="cortesiaFieldWrap" style="display:none"><label>Estado de cortesía</label><textarea id="fCortesia" placeholder="Ej: 6 MESES DE CORTESIA DESDE JUNIO HASTA NOVIEMBRE 2026"></textarea></div>
+      <div class="form-field full" id="cortesiaMesesWrap" style="display:none">
+        <label>Tiempo de cortesía</label>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <input type="number" id="fCortesiaMeses" placeholder="Meses" min="1" max="60" style="width:100px">
+          <span style="font-size:13px;color:var(--text-muted)">meses desde</span>
+          <input type="month" id="fCortesiaDesde" style="width:160px">
+        </div>
+        <p style="font-size:11px;color:var(--text-hint);margin-top:4px">Se generará el texto automáticamente</p>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-secondary" id="clientCancel">Cancelar</button>
+      <button class="btn-primary" id="clientSave"><i class="ti ti-check"></i> Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal nuevo mes -->
+<div class="modal-overlay" id="modalMonth">
+  <div class="modal modal-sm">
+    <div class="modal-header">
+      <p class="modal-title">Nuevo mes</p>
+      <button class="modal-close" id="monthClose"><i class="ti ti-x"></i></button>
+    </div>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px">Se creará una copia de todos los clientes del mes actual con estatus <strong>Pendiente</strong>. Los PDFs no se copian.</p>
+    <div class="form-field">
+      <label>Mes a crear</label>
+      <input type="month" id="newMonthInput">
+    </div>
+    <div class="modal-actions">
+      <button class="btn-secondary" id="monthCancel">Cancelar</button>
+      <button class="btn-primary" id="monthSave"><i class="ti ti-calendar-plus"></i> Crear mes</button>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm modal -->
+<div class="modal-overlay" id="modalConfirm">
+  <div class="modal confirm-modal">
+    <div class="modal-header">
+      <p class="modal-title" id="confirmTitle">¿Confirmar acción?</p>
+      <button class="modal-close" id="confirmClose"><i class="ti ti-x"></i></button>
+    </div>
+    <p class="confirm-msg" id="confirmMsg"></p>
+    <div class="modal-actions">
+      <button class="btn-secondary" id="confirmCancel">Cancelar</button>
+      <button class="btn-danger" id="confirmOk"><i class="ti ti-trash"></i> Eliminar</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"><i class="ti ti-check"></i><span id="toastMsg"></span></div>
+
+<script>
+// ─── SEED DATA ───────────────────────────────────────────────────────────────
+const SEED_IGUALA = [
+  {cliente:"Jardines del Parque II",ubicacion:"SD",cantidad:1,paradas:"6",estatus:"REALIZADO",programacion:"1",hoja:"8886",telefono:"(829) 659-9096",correo:"",sap:"C004490",tipo:"Iguala",tecnico:"JOSENRY"},
+  {cliente:"JARDINES DEL PARQUE I",ubicacion:"SD",cantidad:1,paradas:"6",estatus:"REALIZADO",programacion:"1",hoja:"8884",telefono:"Protower Adm 809-607-5877",correo:"Protowerservicios@gmail.com",sap:"C003582",tipo:"Iguala",tecnico:"JOSENRY"},
+  {cliente:"ATTICO V",ubicacion:"SD",cantidad:1,paradas:"9",estatus:"REALIZADO",programacion:"1",hoja:"8540",telefono:"Jackeline Beliard",correo:"subgerencia@sga.do",sap:"C003703",tipo:"Iguala",tecnico:"JOSENRY"},
+  {cliente:"PALMAR MIRADOR II",ubicacion:"SD",cantidad:1,paradas:"7",estatus:"REALIZADO",programacion:"1",hoja:"8887",telefono:"Adconsa Adm 809-304-9057",correo:"",sap:"C002602",tipo:"Iguala",tecnico:"JOSENRY"},
+  {cliente:"PALMETTO II",ubicacion:"SD",cantidad:2,paradas:"9 y 10",estatus:"REALIZADO",programacion:"1",hoja:"8471",telefono:"Yeimy Duran 849-269-5053",correo:"admgomezduran01@gmail.com",sap:"C003664",tipo:"Iguala",tecnico:"JOSENRY"},
+  {cliente:"PALMAR QUATTRO",ubicacion:"SD",cantidad:1,paradas:"6",estatus:"REALIZADO",programacion:"1",hoja:"8470",telefono:"Ing Deber 809-983-5448",correo:"",sap:"C003717",tipo:"Iguala",tecnico:"JOSENRY"},
+  {cliente:"GALERIA DEL PASEO",ubicacion:"SD",cantidad:1,paradas:"3",estatus:"REALIZADO",programacion:"2",hoja:"8559",telefono:"Paola Sturla 809-864-8604",correo:"pisalcosrl@gmail.com",sap:"C002652",tipo:"Iguala",tecnico:"JOSENRY"},
+  {cliente:"SERRALES RESIDENCES XV",ubicacion:"SD",cantidad:2,paradas:"13",estatus:"REALIZADO",programacion:"2",hoja:"8546",telefono:"Ingeniero Cesin +1 (809) 545-0218",correo:"administracion_torre868@hotmail.com",sap:"C004437",tipo:"Iguala",tecnico:"ADRIAN"},
+  {cliente:"MELCON XV",ubicacion:"SD",cantidad:2,paradas:"11",estatus:"REALIZADO",programacion:"2",hoja:"8473",telefono:"Junior 809-801-2674",correo:"asistadm3@indexelemecsrl.com",sap:"C003707",tipo:"Iguala",tecnico:"JOSENRY"},
+  {cliente:"RESIDENZA MIRADOR NORTE",ubicacion:"SD",cantidad:1,paradas:"6",estatus:"REALIZADO",programacion:"3",hoja:"8548",telefono:"Pacif Joy Adm 809-272-9323",correo:"operaciones@pacific.com.do",sap:"C004282",tipo:"Iguala",tecnico:"JOSENRY"},
+  {cliente:"RODOS XXVI",ubicacion:"SD",cantidad:2,paradas:"13",estatus:"REALIZADO",programacion:"3",hoja:"8475",telefono:"Ing. Brigido Garcia (829)-423-3302",correo:"",sap:"C004138",tipo:"Iguala",tecnico:"JOSENRY"},
+  {cliente:"CEMEFUR",ubicacion:"SD",cantidad:1,paradas:"3",estatus:"REALIZADO",programacion:"5",hoja:"8889",telefono:"Angel Pimente 809-404-1831",correo:"FUENTESYROMANO@GMAIL.COM",sap:"C001843",tipo:"Iguala",tecnico:"DAYAN"},
+  {cliente:"Jean Luis 9",ubicacion:"SD",cantidad:1,paradas:"8",estatus:"REALIZADO",programacion:"5",hoja:"8550",telefono:"Jean Carlos Pérez 1 (809) 899-6137",correo:"",sap:"C004106",tipo:"Iguala",tecnico:"JOSENRY"},
+  {cliente:"TORRECO II",ubicacion:"SD",cantidad:1,paradas:"6",estatus:"REALIZADO",programacion:"5",hoja:"8478",telefono:"Solvent Solucions 829-304-8469",correo:"alexisramoroja@gmail.com",sap:"C002665",tipo:"Iguala",tecnico:"JOSENRY"},
+  {cliente:"TORRECO I",ubicacion:"SD",cantidad:1,paradas:"6",estatus:"REALIZADO",programacion:"5",hoja:"8479",telefono:"829-762-8102",correo:"ADCONDO@HOTMAIL.COM",sap:"C002111",tipo:"Iguala",tecnico:"JOSENRY"},
+  {cliente:"ILOFT",ubicacion:"SD",cantidad:1,paradas:"7",estatus:"REALIZADO",programacion:"5",hoja:"8885",telefono:"ZAP Propiedades Adm 829-420-0101",correo:"contabilidad@zatara.com.do",sap:"C003286",tipo:"Iguala",tecnico:"DAYAN"},
+  {cliente:"TORRE C ROSA",ubicacion:"SD",cantidad:1,paradas:"10",estatus:"REALIZADO",programacion:"5",hoja:"8888",telefono:"",correo:"",sap:"C003297",tipo:"Iguala",tecnico:"DAYAN"},
+  {cliente:"CARY JOSE XII",ubicacion:"SD",cantidad:1,paradas:"6",estatus:"REALIZADO",programacion:"5",hoja:"8480",telefono:"Carlos Mendoza 809-519-9887",correo:"",sap:"C003796",tipo:"Iguala",tecnico:"JOSENRY"},
+  {cliente:"KEN KAROL III",ubicacion:"SD",cantidad:1,paradas:"6",estatus:"REALIZADO",programacion:"8",hoja:"8483",telefono:"(829) 802-3101",correo:"admkenkarol3@gmail.com",sap:"C004242",tipo:"Iguala",tecnico:"JOSENRY"},
+  {cliente:"RESIDENCIAL PAMELA I",ubicacion:"SD",cantidad:1,paradas:"5",estatus:"REALIZADO",programacion:"8",hoja:"7102",telefono:"Asesor Man (829)-494-1092",correo:"edificiopamela1bloque3@gmail.com",sap:"C003481",tipo:"Iguala",tecnico:"ADRIAN"},
+  {cliente:"CKM VITA",ubicacion:"SD",cantidad:1,paradas:"8",estatus:"REALIZADO",programacion:"8",hoja:"8485",telefono:"Protower Adm 809-607-5877",correo:"Protowerservicios@gmail.com",sap:"C003627",tipo:"Iguala",tecnico:"JOSENRY"},
+  {cliente:"VIA PARK",ubicacion:"SD",cantidad:1,paradas:"7",estatus:"REALIZADO",programacion:"8",hoja:"7105",telefono:"Abraham Luna 809-284-6409",correo:"aeluna1962@gmail.com",sap:"C003520",tipo:"Iguala",tecnico:"ADRIAN"},
+  {cliente:"REJUVENATE",ubicacion:"SD",cantidad:1,paradas:"6",estatus:"REALIZADO",programacion:"8",hoja:"7103",telefono:"Iris Familia 829-880-2461",correo:"administracion@rejuvenateclinicr",sap:"C002613",tipo:"Iguala",tecnico:"ADRIAN"},
+  {cliente:"JAES III",ubicacion:"SD",cantidad:1,paradas:"6",estatus:"REALIZADO",programacion:"8",hoja:"7104",telefono:"Farus Adm 829-357-6172",correo:"residencialjaesiii@gmail.com",sap:"C003579",tipo:"Iguala",tecnico:"ADRIAN"},
+  {cliente:"STATERA EMPIREO",ubicacion:"SD",cantidad:4,paradas:"19",estatus:"REALIZADO",programacion:"9",hoja:"7106",telefono:"Yoel Reyes 849-471-4606",correo:"info@adminpro.com.do",sap:"C003419",tipo:"Iguala",tecnico:"ADRIAN"},
+  {cliente:"Melcon XVI",ubicacion:"SD",cantidad:3,paradas:"12",estatus:"REALIZADO",programacion:"10",hoja:"8493",telefono:"Rosy espinal",correo:"contabilidad@alladm.com.do",sap:"C004309",tipo:"Iguala",tecnico:"JOSENRY"},
+  {cliente:"CLISID",ubicacion:"SD",cantidad:1,paradas:"4",estatus:"REALIZADO",programacion:"10",hoja:"7109",telefono:"(849) 846-7195",correo:"",sap:"C003759",tipo:"Iguala",tecnico:"ADRIAN"},
+  {cliente:"GARDENIA II",ubicacion:"SD",cantidad:2,paradas:"6",estatus:"REALIZADO",programacion:"10",hoja:"7110",telefono:"Borial Adm 849-447-5495",correo:"generaadm.boreal@gmail.com",sap:"C003283",tipo:"Iguala",tecnico:"ADRIAN"},
+  {cliente:"Mevic",ubicacion:"SD",cantidad:1,paradas:"2",estatus:"REALIZADO",programacion:"10",hoja:"7108",telefono:"1 (809) 258-5181 Victor Macarrulla",correo:"",sap:"C003828",tipo:"Iguala",tecnico:"ADRIAN"},
+  {cliente:"MELCON XIV",ubicacion:"SD",cantidad:2,paradas:"16",estatus:"REALIZADO",programacion:"11",hoja:"7106",telefono:"809-456-4851",correo:"adcondo@hotmail.com",sap:"C003686",tipo:"Iguala",tecnico:"DAYAN"},
+  {cliente:"RESIDENZA SUITE",ubicacion:"SD",cantidad:1,paradas:"8",estatus:"REALIZADO",programacion:"11",hoja:"7110",telefono:"(829) 725-2214 ANA ABREU",correo:"acristina.abgu@gmail.com",sap:"C004453",tipo:"Iguala",tecnico:"JOSENRY"},
+  {cliente:"MONTICHELLO",ubicacion:"SD",cantidad:2,paradas:"13",estatus:"REALIZADO",programacion:"11",hoja:"7112",telefono:"",correo:"",sap:"C004096",tipo:"Iguala",tecnico:"JOSENRY"},
+  {cliente:"Coral Park",ubicacion:"SD",cantidad:1,paradas:"9",estatus:"REALIZADO",programacion:"11",hoja:"7111",telefono:"809-958-2121 HANNAH REINOSO",correo:"ginallauger@hotmail.com",sap:"C003886",tipo:"Iguala",tecnico:"JOSENRY"},
+  {cliente:"TORRE JP XI",ubicacion:"SD",cantidad:1,paradas:"8",estatus:"REALIZADO",programacion:"11",hoja:"7114",telefono:"849-879-8414",correo:"torrejpx@gmail.com",sap:"C003524",tipo:"Iguala",tecnico:"ADRIAN"},
+  {cliente:"IQTEK SOLUTIONS",ubicacion:"SD",cantidad:1,paradas:"3",estatus:"REALIZADO",programacion:"11",hoja:"7112",telefono:"Barbara Narvaez 1(809) 540-4250",correo:"jmercado@iqteksolutions.com",sap:"C003250",tipo:"Iguala",tecnico:"ADRIAN"},
+  {cliente:"M & LUZ",ubicacion:"SD",cantidad:1,paradas:"7",estatus:"REALIZADO",programacion:"12",hoja:"8497",telefono:"Viursis Vargas 809-910-1691",correo:"viursis@gmail.com",sap:"C003459",tipo:"Iguala",tecnico:"JOSENRY"},
+  {cliente:"LAURA SILVANIA VIII",ubicacion:"SD",cantidad:1,paradas:"7",estatus:"REALIZADO",programacion:"12",hoja:"8496",telefono:"Asenfi Adm 829-762-9135",correo:"",sap:"C002308",tipo:"Iguala",tecnico:"JOSENRY"},
+  {cliente:"CENTRO MEDICO GARCIA GOICO",ubicacion:"SD",cantidad:1,paradas:"4",estatus:"REALIZADO",programacion:"12",hoja:"7117",telefono:"Esther Brito 809-365-1887",correo:"medicos@oslermed.do",sap:"C003905",tipo:"Iguala",tecnico:"ADRIAN"},
+  {cliente:"VL TOWER",ubicacion:"STGO",cantidad:1,paradas:"7",estatus:"PENDIENTE",programacion:"2",hoja:"",telefono:"SAGAMA Adm 809-336-0693",correo:"sagamaadmcontabilidad@gmail.com",sap:"C003176",tipo:"Iguala",tecnico:"EMMANUEL"},
+  {cliente:"PANORAMA GARDEN",ubicacion:"STGO",cantidad:1,paradas:"12",estatus:"PENDIENTE",programacion:"3",hoja:"",telefono:"Gayda Rodríguez 829-902-0498",correo:"Jomiva.eco@gmail.com",sap:"C003781",tipo:"Iguala",tecnico:"EMMANUEL"},
+  {cliente:"JANP TOWER",ubicacion:"STGO",cantidad:1,paradas:"6",estatus:"PENDIENTE",programacion:"2",hoja:"",telefono:"Roni Estevez 849-763-1617",correo:"gadmicon@gmail.com",sap:"C003715",tipo:"Iguala",tecnico:"EMMANUEL"},
+  {cliente:"SHANTI TOWER I",ubicacion:"SD",cantidad:2,paradas:"14",estatus:"PENDIENTE",programacion:"24",hoja:"",telefono:"809-702-9161 ARCENIO",correo:"info@edifica-la.com",sap:"C001841",tipo:"Iguala",tecnico:"JOSENRY"},
+  {cliente:"EL CEDRO",ubicacion:"STGO",cantidad:2,paradas:"9",estatus:"PENDIENTE",programacion:"10",hoja:"",telefono:"829-770-2278",correo:"avasquez@cfc.com.do",sap:"C002748",tipo:"Iguala",tecnico:"EMMANUEL"},
+  {cliente:"Torre Marcella",ubicacion:"STGO",cantidad:1,paradas:"13",estatus:"PENDIENTE",programacion:"10",hoja:"",telefono:"cuentasporpagar@grmingenieros.com 809-241-9059",correo:"",sap:"C004249",tipo:"Iguala",tecnico:"EMMANUEL"},
+  {cliente:"DIAMOND 8",ubicacion:"SDE",cantidad:1,paradas:"9",estatus:"PENDIENTE",programacion:"15",hoja:"",telefono:"Grupo Adconcd 809-853-0777",correo:"Grupoadconcd@gmail.com",sap:"C003284",tipo:"Iguala",tecnico:"DAYAN"},
+  {cliente:"SERGEICA III",ubicacion:"SDE",cantidad:1,paradas:"8",estatus:"PENDIENTE",programacion:"15",hoja:"",telefono:"MR Adm 829-821-6041",correo:"Sergeica2020@gmail.com",sap:"C003335",tipo:"Iguala",tecnico:"DAYAN"},
+  {cliente:"HOTEL NEW GARDEN",ubicacion:"PP",cantidad:1,paradas:"4",estatus:"PENDIENTE",programacion:"5",hoja:"",telefono:"Lorenzo 809-399-4820",correo:"",sap:"C003005",tipo:"Iguala",tecnico:"EMMANUEL"},
+  {cliente:"TORRE STUDIO 14.5",ubicacion:"SD",cantidad:2,paradas:"9",estatus:"PENDIENTE",programacion:"17",hoja:"",telefono:"YERS CSL Adm 809-642-3081",correo:"studios145midtown@gmail.com",sap:"C001789",tipo:"Iguala",tecnico:"JOSENRY"},
+  {cliente:"PRADO RESIDENCE II",ubicacion:"SD",cantidad:2,paradas:"14",estatus:"PENDIENTE",programacion:"23",hoja:"",telefono:"809-350-5176",correo:"Adamantsrl@gmail.com",sap:"C003729",tipo:"Iguala",tecnico:"ADRIAN"},
+  {cliente:"JAMEC TOWER",ubicacion:"SDE",cantidad:1,paradas:"11",estatus:"PENDIENTE",programacion:"15",hoja:"",telefono:"",correo:"francomevill@gmail.com",sap:"C002785",tipo:"Iguala",tecnico:"DAYAN"},
+  {cliente:"TORRE SCARLET IX",ubicacion:"SDE",cantidad:1,paradas:"10",estatus:"PENDIENTE",programacion:"15",hoja:"",telefono:"CR Rodriguez Adm 809-878-3639",correo:"",sap:"C002459",tipo:"Iguala",tecnico:"DAYAN"},
+  {cliente:"SONOMA TORRE 2",ubicacion:"STGO",cantidad:2,paradas:"12",estatus:"PENDIENTE",programacion:"11",hoja:"",telefono:"Residencial Sonoma / Mariela Javier",correo:"proyectosonomasantiago@gmail.com",sap:"C001908",tipo:"Iguala",tecnico:"EMMANUEL"},
+  {cliente:"TORRE MINIARA I",ubicacion:"SD",cantidad:1,paradas:"6",estatus:"PENDIENTE",programacion:"15",hoja:"",telefono:"809-910-1691",correo:"musadisrl@gmail.com",sap:"C001653",tipo:"Iguala",tecnico:"ADRIAN"},
+  {cliente:"SONOMA TORRE 1",ubicacion:"STGO",cantidad:2,paradas:"12",estatus:"PENDIENTE",programacion:"11",hoja:"",telefono:"Residencial Sonoma / Mariela Javier",correo:"proyectosonomasantiago@gmail.com",sap:"C001908",tipo:"Iguala",tecnico:"EMMANUEL"},
+  {cliente:"SONOMA TORRE 3",ubicacion:"STGO",cantidad:2,paradas:"12",estatus:"PENDIENTE",programacion:"12",hoja:"",telefono:"Residencial Sonoma / Mariela Javier",correo:"proyectosonomasantiago@gmail.com",sap:"C001908",tipo:"Iguala",tecnico:"EMMANUEL"},
+  {cliente:"MARIALE I",ubicacion:"SD",cantidad:1,paradas:"6",estatus:"PENDIENTE",programacion:"20",hoja:"",telefono:"Miguel Calcaño 809858-9833",correo:"condominiomariale1@gmail.com",sap:"C003504",tipo:"Iguala",tecnico:"ADRIAN"},
+  {cliente:"CORPORATIVO GET ONE",ubicacion:"SD",cantidad:2,paradas:"6",estatus:"PENDIENTE",programacion:"15",hoja:"",telefono:"Miguel Lugo 809-602-0290",correo:"corporativo.get.one@gmail.com",sap:"C003522",tipo:"Iguala",tecnico:"ADRIAN"},
+  {cliente:"TORRE M-PEAK",ubicacion:"SD",cantidad:1,paradas:"6",estatus:"PENDIENTE",programacion:"15",hoja:"",telefono:"VesiPlus Adm 829-846-8618",correo:"residencialmpeak@gmail.com",sap:"C003242",tipo:"Iguala",tecnico:"ADRIAN"},
+  {cliente:"PALMETTO I",ubicacion:"SD",cantidad:1,paradas:"9",estatus:"PENDIENTE",programacion:"9",hoja:"",telefono:"Kondominium 809-912-2074",correo:"info.kondominium@gmail.com",sap:"C001593",tipo:"Iguala",tecnico:"JOSENRY"},
+  {cliente:"JC4",ubicacion:"SD",cantidad:1,paradas:"7",estatus:"PENDIENTE",programacion:"18",hoja:"",telefono:"",correo:"soportepj@pacific.com.do",sap:"C001956",tipo:"Iguala",tecnico:"DAYAN"},
+  {cliente:"FGC-66",ubicacion:"SD",cantidad:2,paradas:"13",estatus:"PENDIENTE",programacion:"16",hoja:"",telefono:"MAC Property Adm 829-537-1215",correo:"mac.supervisores@gmail.com",sap:"C003464",tipo:"Iguala",tecnico:"ADRIAN"},
+  {cliente:"TORRE TOSCANA",ubicacion:"SD",cantidad:1,paradas:"3",estatus:"PENDIENTE",programacion:"12",hoja:"",telefono:"(829) 451-0204 Yenisse Guerra",correo:"",sap:"C004560",tipo:"Iguala",tecnico:"ADRIAN"},
+  {cliente:"RODOS XXIV",ubicacion:"SD",cantidad:2,paradas:"14 y 15",estatus:"PENDIENTE",programacion:"9",hoja:"",telefono:"Pacif Joy Adm 809-272-9323",correo:"operaciones@pacific.com.do",sap:"C003154",tipo:"Iguala",tecnico:"JOSENRY"},
+  {cliente:"BELLORIZONTE",ubicacion:"SD",cantidad:2,paradas:"16",estatus:"PENDIENTE",programacion:"16",hoja:"",telefono:"CAC Adm 829-452-3301",correo:"info@sacsevices.com.do",sap:"C003099",tipo:"Iguala",tecnico:"DAYAN"},
+  {cliente:"VIBE RESIDENCE",ubicacion:"BAY",cantidad:2,paradas:"4",estatus:"PENDIENTE",programacion:"22",hoja:"",telefono:"809-543-6474",correo:"yportales@vivaresorts.com",sap:"C004403",tipo:"Iguala",tecnico:"DAYAN"},
+  {cliente:"BANCO CENTRAL DE LA REP. DOM.",ubicacion:"SD",cantidad:2,paradas:"3 y 4",estatus:"PENDIENTE",programacion:"13",hoja:"",telefono:"Felipe Reyes 809-390-5580",correo:"a.acosta@bancentral.gov.do",sap:"C000269",tipo:"Iguala",tecnico:"JOSENRY"},
+  {cliente:"BOLERO 21",ubicacion:"SD",cantidad:2,paradas:"8",estatus:"PENDIENTE",programacion:"12",hoja:"",telefono:"Hector Tejeda 829-640-2003",correo:"generaadm.boreal@gmail.com",sap:"C003414",tipo:"Iguala",tecnico:"ADRIAN"},
+  {cliente:"9 + CINCO",ubicacion:"SD",cantidad:2,paradas:"14",estatus:"PENDIENTE",programacion:"19",hoja:"",telefono:"",correo:"jberasp@gmail.com",sap:"C001570",tipo:"Iguala",tecnico:"ADRIAN"},
+  {cliente:"ONE 58",ubicacion:"SD",cantidad:3,paradas:"20",estatus:"PENDIENTE",programacion:"17",hoja:"",telefono:"Ad condo Del Caribe 829-762-8502",correo:"adcondodelcaribe@gmail.com",sap:"C003276",tipo:"Iguala",tecnico:"ADRIAN"},
+  {cliente:"Sarasota 81",ubicacion:"SD",cantidad:2,paradas:"20",estatus:"PENDIENTE",programacion:"16",hoja:"",telefono:"SERVICIO AL CLIENTE (829) 745-5487",correo:"Juniorenma@hotmail.com",sap:"C004187",tipo:"Iguala",tecnico:"JOSENRY"},
+  {cliente:"TORRE MST",ubicacion:"SD",cantidad:1,paradas:"9",estatus:"PENDIENTE",programacion:"25",hoja:"",telefono:"(849) 269-5053 Godur Services",correo:"admgomezduran01@gmail.com",sap:"C004396",tipo:"Iguala",tecnico:"JOSENRY"},
+  {cliente:"SHANTI II",ubicacion:"SD",cantidad:2,paradas:"14",estatus:"PENDIENTE",programacion:"26",hoja:"",telefono:"Yris Reyes 829-349-7234",correo:"ShantitowerII@gmail.com",sap:"C003289",tipo:"Iguala",tecnico:"JOSENRY"},
+  {cliente:"HAMACA",ubicacion:"BC",cantidad:10,paradas:"6 y 4",estatus:"PENDIENTE",programacion:"29",hoja:"",telefono:"Jonathan Rijo +1 (829) 521-7013",correo:"jonathan.rijo@globalia-corp.com",sap:"C003488",tipo:"Iguala",tecnico:"DAYAN"},
+  {cliente:"CENTRO MEDICO EXPRESS",ubicacion:"SDE",cantidad:5,paradas:"4",estatus:"PENDIENTE",programacion:"26",hoja:"",telefono:"",correo:"carlos.sepulveda@medicoexpressrd.com",sap:"C003252",tipo:"Iguala",tecnico:"ADRIAN"}
+];
+
+const SEED_CORTESIA = [
+  {cliente:"TORRE MOSSAL",ubicacion:"STGO",cortesia:"QUEDAN 2 MESES DE CORTESIA, DESDE MAYO A JULIO 2026",cortesiaMeses:2,cortesiaDesde:"2026-05",cantidad:1,paradas:"9",estatus:"PENDIENTE",programacion:"5",hoja:"",telefono:"(809) 796-3941 – Flavio Geraldino",correo:"",sap:"C001785",tipo:"Cortesia",tecnico:"EMMANUEL"},
+  {cliente:"Melcon XVIII",ubicacion:"SD",cortesia:"TIEMPO DE CORTESIA AGOTADO",cortesiaMeses:0,cortesiaDesde:"",cantidad:2,paradas:"12",estatus:"PENDIENTE",programacion:"",hoja:"",telefono:"(809) 315-1454 – Ing Yerson",correo:"",sap:"C003024",tipo:"Cortesia",tecnico:"JOSENRY"},
+  {cliente:"CERRO VENTO",ubicacion:"STGO",cortesia:"2 MESES DE CORTESIA DESDE MAYO HASTA JUNIO 2026",cortesiaMeses:2,cortesiaDesde:"2026-05",cantidad:1,paradas:"9",estatus:"PENDIENTE",programacion:"8",hoja:"",telefono:"Frank +1 (829) 592-7673",correo:"",sap:"C004719",tipo:"Cortesia",tecnico:"EMMANUEL"},
+  {cliente:"THIAGO TOWER",ubicacion:"STGO",cortesia:"QUEDAN 2 MESES DE CORTESIA MARZO HASTA JUNIO 2026",cortesiaMeses:2,cortesiaDesde:"2026-03",cantidad:1,paradas:"",estatus:"PENDIENTE",programacion:"8",hoja:"",telefono:"1 (809) 995-9992 Ing. Manuel Esnandes",correo:"Ismaelhernandezbrito@gmail.com",sap:"C002972",tipo:"Cortesia",tecnico:"EMMANUEL"},
+  {cliente:"GIULIETTA 2 Y 3",ubicacion:"SDE",cortesia:"6 MESES DE CORTESIA DESDE MARZO HASTA AGOSTO 2026",cortesiaMeses:6,cortesiaDesde:"2026-03",cantidad:2,paradas:"9",estatus:"PENDIENTE",programacion:"",hoja:"",telefono:"(849) 352-2117 - Larys Suarez",correo:"",sap:"C003523",tipo:"Cortesia",tecnico:"DAYAN"},
+  {cliente:"HOTEL COSTA LARIMAR",ubicacion:"BH",cortesia:"6 MESES DE CORTESIA FEBRERO A JULIO 2026",cortesiaMeses:6,cortesiaDesde:"2026-02",cantidad:2,paradas:"5",estatus:"PENDIENTE",programacion:"19",hoja:"",telefono:"Sr. Freddy Perez 829-760-8708",correo:"Fg2429@hotmail.com",sap:"C003680",tipo:"Cortesia",tecnico:"DAYAN"},
+  {cliente:"CORPORATIVO SUR",ubicacion:"SD",cortesia:"QUEDAN 2 MESES DE CORTESIA DE MARZO HASTA ABRIL 2026",cortesiaMeses:2,cortesiaDesde:"2026-03",cantidad:1,paradas:"3",estatus:"REALIZADO",programacion:"6",hoja:"8421",telefono:"Ing. Jose Orma +1 (829) 716-1681",correo:"",sap:"C002496",tipo:"Cortesia",tecnico:"DAYAN"},
+  {cliente:"Torre SM",ubicacion:"STGO",cortesia:"QUEDAN 8 MESES DE CORTESIA, DESDE MAYO HASTA DICIEMBRE 2026",cortesiaMeses:8,cortesiaDesde:"2026-05",cantidad:2,paradas:"6",estatus:"PENDIENTE",programacion:"8",hoja:"",telefono:"(829) 365-4618 - Ing. Fausto A. Martinez",correo:"",sap:"C002579",tipo:"Cortesia",tecnico:"EMMANUEL"},
+  {cliente:"RENOVER SRL",ubicacion:"STGO",cortesia:"QUEDAN 4 MESES DE CORTESIA, DESDE MAYO HASTA AGOSTO 2026",cortesiaMeses:4,cortesiaDesde:"2026-05",cantidad:1,paradas:"3",estatus:"PENDIENTE",programacion:"24",hoja:"",telefono:"Jose Compres +1 (809) 399-9226",correo:"",sap:"C003293",tipo:"Cortesia",tecnico:"EMMANUEL"},
+  {cliente:"LIVERA TORRE 1",ubicacion:"STGO",cortesia:"QUEDAN 4 MESES DE CORTESIA, DESDE MAYO HASTA AGOSTO 2026",cortesiaMeses:4,cortesiaDesde:"2026-05",cantidad:2,paradas:"10",estatus:"PENDIENTE",programacion:"22",hoja:"",telefono:"Jose Valenzuela / Livera 829-344-4442",correo:"",sap:"C003513",tipo:"Cortesia",tecnico:"EMMANUEL"},
+  {cliente:"LIVERA TORRE 2",ubicacion:"STGO",cortesia:"QUEDAN 6 MESES DE CORTESIA, DESDE MAYO HASTA OCTUBRE 2026",cortesiaMeses:6,cortesiaDesde:"2026-05",cantidad:2,paradas:"10",estatus:"PENDIENTE",programacion:"23",hoja:"",telefono:"Jose Valenzuela / Livera 829-344-4442",correo:"",sap:"C001785",tipo:"Cortesia",tecnico:"EMMANUEL"},
+  {cliente:"LIVERA TORRE 3",ubicacion:"STGO",cortesia:"QUEDAN 6 MESES DE CORTESIA, DESDE MAYO HASTA OCTUBRE 2026",cortesiaMeses:6,cortesiaDesde:"2026-05",cantidad:2,paradas:"10",estatus:"PENDIENTE",programacion:"23",hoja:"",telefono:"Jose Valenzuela / Livera 829-344-4442",correo:"",sap:"C001785",tipo:"Cortesia",tecnico:"EMMANUEL"},
+  {cliente:"LIVERA TORRE 4",ubicacion:"STGO",cortesia:"12 MESES DE CORTESIA DESDE AGOSTO 2025 HASTA AGOSTO 2026",cortesiaMeses:12,cortesiaDesde:"2025-08",cantidad:2,paradas:"10",estatus:"PENDIENTE",programacion:"22",hoja:"",telefono:"Jose Valenzuela / Livera 829-344-4442",correo:"",sap:"C001785",tipo:"Cortesia",tecnico:"EMMANUEL"},
+  {cliente:"LIVERA TORRE 5",ubicacion:"STGO",cortesia:"QUEDAN 6 MESES DE CORTESIA, DESDE MAYO HASTA OCTUBRE 2026",cortesiaMeses:6,cortesiaDesde:"2026-05",cantidad:2,paradas:"10",estatus:"PENDIENTE",programacion:"23",hoja:"",telefono:"Jose Valenzuela / Livera 829-344-4442",correo:"",sap:"C001785",tipo:"Cortesia",tecnico:"EMMANUEL"},
+  {cliente:"INARI RESIDENCES",ubicacion:"SD",cortesia:"6 MESES DE CORTESIA DESDE MARZO HASTA AGOSTO 2026",cortesiaMeses:6,cortesiaDesde:"2026-03",cantidad:1,paradas:"10",estatus:"PENDIENTE",programacion:"",hoja:"",telefono:"1 (829) 838-6782",correo:"",sap:"C003475",tipo:"Cortesia",tecnico:"ADRIAN"},
+  {cliente:"OPTICA FELIX",ubicacion:"SD",cortesia:"4 MESES DE CORTESIA DESDE MARZO HASTA JUNIO 2026",cortesiaMeses:4,cortesiaDesde:"2026-03",cantidad:1,paradas:"8",estatus:"PENDIENTE",programacion:"30",hoja:"",telefono:"(849) 879-5393 – ANTONIO OPTICA FELIX",correo:"",sap:"C003317",tipo:"Cortesia",tecnico:"ADRIAN"},
+  {cliente:"ALTOS DE AQUA",ubicacion:"SDN",cortesia:"6 MESES DE CORTESIA DESDE MARZO HASTA AGOSTO 2026",cortesiaMeses:6,cortesiaDesde:"2026-03",cantidad:2,paradas:"12",estatus:"PENDIENTE",programacion:"",hoja:"",telefono:"1 (829) 586-6091 Christian Olivo",correo:"",sap:"C003574",tipo:"Cortesia",tecnico:"ADRIAN"},
+  {cliente:"TORRE MARMER",ubicacion:"SD",cortesia:"6 MESES DE CORTESIA DESDE JUNIO HASTA NOVIEMBRE 2026",cortesiaMeses:6,cortesiaDesde:"2026-06",cantidad:1,paradas:"10",estatus:"REALIZADO",programacion:"2",hoja:"8547",telefono:"1 (829) 878-9893 Ing. Jose Miguel",correo:"",sap:"C004248",tipo:"Cortesia",tecnico:"DAYAN"},
+  {cliente:"LAS MARIAS III",ubicacion:"SD",cortesia:"3 MESES DE CORTESIA DESDE JUNIO HASTA SEPTIEMBRE 2026",cortesiaMeses:3,cortesiaDesde:"2026-06",cantidad:2,paradas:"8",estatus:"PENDIENTE",programacion:"29",hoja:"",telefono:"",correo:"",sap:"C003503",tipo:"Cortesia",tecnico:"JOSENRY"},
+  {cliente:"CONDOMINIO TORRECO III",ubicacion:"SD",cortesia:"FACTURACION DETENIDA",cortesiaMeses:0,cortesiaDesde:"",cantidad:1,paradas:"9",estatus:"PENDIENTE",programacion:"",hoja:"",telefono:"",correo:"",sap:"C003830",tipo:"Iguala",tecnico:"JOSENRY"},
+  {cliente:"Roiz naco",ubicacion:"SD",cortesia:"FACTURACION DETENIDA",cortesiaMeses:0,cortesiaDesde:"",cantidad:2,paradas:"16",estatus:"PENDIENTE",programacion:"",hoja:"",telefono:"",correo:"",sap:"C002636",tipo:"Iguala",tecnico:"ADRIAN"},
+  {cliente:"RESIDENCIAL LA VEGA / CREEK PARK",ubicacion:"LV",cortesia:"DOS MESES DE CORTESIA, DESDE JULIO HASTA AGOSTO 2026",cortesiaMeses:2,cortesiaDesde:"2026-07",cantidad:1,paradas:"6",estatus:"PENDIENTE",programacion:"15",hoja:"",telefono:"(829) 960-3322",correo:"",sap:"C003602",tipo:"Cortesia",tecnico:"EMMANUEL"},
+  {cliente:"JULIO ADRIANO TORRE A",ubicacion:"SDN",cortesia:"QUEDA 3 MESES DE CORTESIA DESDE MARZO HASTA MAYO 2026",cortesiaMeses:3,cortesiaDesde:"2026-03",cantidad:2,paradas:"11",estatus:"PENDIENTE",programacion:"",hoja:"",telefono:"Arq. Angélica German +1 (809) 858-6462",correo:"",sap:"C003209",tipo:"Cortesia",tecnico:"ADRIAN"},
+  {cliente:"JULIO ADRIANO TORRE B",ubicacion:"SDN",cortesia:"DOS MESES DE CORTESIA, DESDE JULIO HASTA AGOSTO 2026",cortesiaMeses:2,cortesiaDesde:"2026-07",cantidad:2,paradas:"11",estatus:"PENDIENTE",programacion:"",hoja:"",telefono:"(809) 815-3953",correo:"",sap:"C003209",tipo:"Cortesia",tecnico:"ADRIAN"},
+  {cliente:"JULIO ADRIANO PARQUEO",ubicacion:"SDN",cortesia:"DOS MESES DE CORTESIA, DESDE JULIO HASTA AGOSTO 2026",cortesiaMeses:2,cortesiaDesde:"2026-07",cantidad:1,paradas:"3",estatus:"PENDIENTE",programacion:"",hoja:"",telefono:"(809) 815-3953",correo:"",sap:"C003209",tipo:"Cortesia",tecnico:"ADRIAN"},
+  {cliente:"Melcon XVII",ubicacion:"SD",cortesia:"TIEMPO DE CORTESIA AGOTADO",cortesiaMeses:0,cortesiaDesde:"",cantidad:1,paradas:"17",estatus:"PENDIENTE",programacion:"",hoja:"",telefono:"Ing. Feliz Fernandez (849) 451-4626",correo:"",sap:"C000400",tipo:"Cortesia",tecnico:"ADRIAN"},
+  {cliente:"Melcon XIX",ubicacion:"SD",cortesia:"QUEDAN 7 MESES DE CORTESIA DESDE MAYO HASTA DICIEMBRE 2026",cortesiaMeses:7,cortesiaDesde:"2026-05",cantidad:1,paradas:"7",estatus:"PENDIENTE",programacion:"",hoja:"",telefono:"Ing. Feliz Fernandez +1 (849) 451-4626",correo:"",sap:"C000400",tipo:"Cortesia",tecnico:"DAYAN"},
+  {cliente:"CRUX DEL PRADO TORRE 5",ubicacion:"SDN",cortesia:"HASTA JUNIO 2026",cortesiaMeses:1,cortesiaDesde:"2026-06",cantidad:2,paradas:"14",estatus:"PENDIENTE",programacion:"",hoja:"",telefono:"",correo:"",sap:"C003862",tipo:"Cortesia",tecnico:"ADRIAN"},
+  {cliente:"CRUX DEL PRADO PARQUEO",ubicacion:"SDN",cortesia:"SIN CORTESIA",cortesiaMeses:0,cortesiaDesde:"",cantidad:1,paradas:"4",estatus:"PENDIENTE",programacion:"",hoja:"",telefono:"Almonte y asociados Adm 829-548-5666",correo:"aaquinodominguez@gmail.com",sap:"C003862",tipo:"Cortesia",tecnico:"ADRIAN"},
+  {cliente:"Novosit",ubicacion:"SD",cortesia:"DOS MESES DE CORTESIA, DESDE JULIO HASTA AGOSTO 2026",cortesiaMeses:2,cortesiaDesde:"2026-07",cantidad:1,paradas:"2",estatus:"PENDIENTE",programacion:"",hoja:"",telefono:"Eladio Burgos +1 (809) 884-9393",correo:"",sap:"C002883",tipo:"Cortesia",tecnico:"JOSENRY"},
+  {cliente:"PALACIO DE JUSTICIA CIUDAD NUEVA",ubicacion:"SD",cortesia:"6 MESES DE CORTESIA DESDE MARZO HASTA AGOSTO 2026",cortesiaMeses:6,cortesiaDesde:"2026-03",cantidad:2,paradas:"4",estatus:"PENDIENTE",programacion:"",hoja:"",telefono:"(829) -521-8113 Enyer Cordero",correo:"",sap:"c000420",tipo:"Cortesia",tecnico:"DAYAN"}
+];
+
+// ─── FIREBASE: BASE DE DATOS COMPARTIDA EN TIEMPO REAL ────────────────────────
+// PASOS PARA CONFIGURAR (gratis, 5 minutos):
+// 1. Ve a https://console.firebase.google.com y crea un proyecto nuevo.
+// 2. En el menú izquierdo, entra a "Firestore Database" > "Crear base de datos"
+//    y elige "Modo de prueba" (test mode).
+// 3. En "Configuración del proyecto" (ícono de engranaje) > pestaña "General",
+//    en "Tus apps" agrega una app Web (</>) y copia el objeto de configuración
+//    que te da Firebase, y pégalo aquí abajo reemplazando los valores de ejemplo.
+const firebaseConfig = {
+  apiKey: "AIzaSyAxajeQqVIBTZPoS8uTeaipIW_Pv1ErTXk",
+  authDomain: "servicios-a-elevadores.firebaseapp.com",
+  projectId: "servicios-a-elevadores",
+  storageBucket: "servicios-a-elevadores.firebasestorage.app",
+  messagingSenderId: "911607857547",
+  appId: "1:911607857547:web:63eba9a1725d8ab3492f8e"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+const docRef = db.collection('elevadores').doc('datos');
+
+const MONTHS_ES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+function monthLabel(key){ const [y,m]=key.split('-'); return MONTHS_ES[parseInt(m)-1]+' '+y; }
+
+// ─── ESTADO ────────────────────────────────────────────────────────────────────
+let sharedData = null;          // {months:{...}, pdfs:{...}}  — sincronizado en tiempo real con todos los usuarios
+let currentMonth = localStorage.getItem('elev_current_month_v1') || null; // elección local de cada usuario
+let currentTab = 'iguala';
+let currentRecordIdx = null;
+let pendingPDFFile = null;
+let editingIdx = null;
+let confirmCallback = null;
+let appReady = false;
+
+function saveState(){
+  if(!sharedData) return;
+  docRef.set(sharedData).catch(err=>{
+    console.error(err);
+    showToast('No se pudo guardar: revisa tu conexión a internet','error');
+  });
+}
+
+function setSyncStatus(s){
+  const el=document.getElementById('syncStatus');
+  if(s==='ok') el.innerHTML='<i class="ti ti-circle-check" style="color:var(--green-600)"></i> En línea';
+  else if(s==='error') el.innerHTML='<i class="ti ti-circle-x" style="color:var(--red-600)"></i> Sin conexión';
+  else el.innerHTML='<i class="ti ti-loader-2"></i> Conectando…';
+}
+
+// Escucha cambios en tiempo real: cuando cualquier usuario edita, todos se actualizan
+docRef.onSnapshot(snap=>{
+  setSyncStatus('ok');
+  if(snap.exists()){
+    sharedData = snap.data();
+  } else {
+    // Primera vez: nadie ha creado el documento aún, lo inicializamos con los datos de ejemplo
+    sharedData = {
+      months: {
+        '2026-06': {
+          iguala: JSON.parse(JSON.stringify(SEED_IGUALA)),
+          cortesia: JSON.parse(JSON.stringify(SEED_CORTESIA))
+        }
+      },
+      pdfs: {}
+    };
+    docRef.set(sharedData);
+  }
+  if(!currentMonth || !sharedData.months[currentMonth]){
+    currentMonth = Object.keys(sharedData.months).sort().pop();
+  }
+  document.getElementById('loadingOverlay').style.display='none';
+  appReady=true;
+  renderMonthSelect();
+  populateFilters();
+  renderAll();
+}, err=>{
+  console.error(err);
+  setSyncStatus('error');
+  document.getElementById('loadingOverlay').innerHTML='<div style="text-align:center;padding:0 24px"><i class="ti ti-plug-connected-x" style="font-size:32px;color:var(--red-600)"></i><p style="color:var(--red-600);font-size:13px;margin-top:8px">No se pudo conectar a la base de datos.<br>Revisa la configuración de Firebase (firebaseConfig) en el código.</p></div>';
+});
+
+// ─── HELPERS ─────────────────────────────────────────────────────────────────
+function pdfKey(monthKey, tab, sap, cliente){
+  return `${monthKey}_${tab}_${sap}_${cliente}`.replace(/\s/g,'_');
+}
+
+function hasPDF(idx){
+  const r = getData()[idx];
+  return !!sharedData.pdfs[pdfKey(currentMonth, currentTab, r.sap, r.cliente)];
+}
+
+function getData(){ return sharedData.months[currentMonth][currentTab]; }
+
+function getMonthKeys(){
+  return Object.keys(sharedData.months).sort();
+}
+
+function showToast(msg, type=''){
+  const t=document.getElementById('toast');
+  document.getElementById('toastMsg').textContent=msg;
+  t.className='toast show'+(type?' '+type:'');
+  clearTimeout(t._tid);
+  t._tid=setTimeout(()=>t.className='toast',3000);
+}
+
+function openOverlay(id){ document.getElementById(id).classList.add('open'); }
+function closeOverlay(id){ document.getElementById(id).classList.remove('open'); }
+
+function confirmAction(title, msg, cb){
+  document.getElementById('confirmTitle').textContent=title;
+  document.getElementById('confirmMsg').textContent=msg;
+  confirmCallback=cb;
+  openOverlay('modalConfirm');
+}
+
+// ─── MONTH SELECTOR ───────────────────────────────────────────────────────────
+function renderMonthSelect(){
+  const sel=document.getElementById('monthSelect');
+  const keys=getMonthKeys();
+  sel.innerHTML=keys.map(k=>`<option value="${k}"${k===currentMonth?' selected':''}>${monthLabel(k)}</option>`).join('');
+}
+
+document.getElementById('monthSelect').addEventListener('change',function(){
+  currentMonth=this.value;
+  localStorage.setItem('elev_current_month_v1', currentMonth);
+  populateFilters();
+  renderAll();
+});
+
+document.getElementById('btnAddMonth').addEventListener('click',()=>{
+  const now=new Date();
+  const nextM=new Date(now.getFullYear(), now.getMonth()+1, 1);
+  document.getElementById('newMonthInput').value=`${nextM.getFullYear()}-${String(nextM.getMonth()+1).padStart(2,'0')}`;
+  openOverlay('modalMonth');
+});
+
+document.getElementById('monthSave').addEventListener('click',()=>{
+  const val=document.getElementById('newMonthInput').value;
+  if(!val){ showToast('Selecciona un mes','error'); return; }
+  if(sharedData.months[val]){ showToast('Ese mes ya existe','error'); return; }
+  // Copy current month data, reset estatus to PENDIENTE, clear hojas
+  const src=sharedData.months[currentMonth];
+  sharedData.months[val]={
+    iguala: src.iguala.map(r=>({...r, estatus:'PENDIENTE', hoja:''})),
+    cortesia: src.cortesia.map(r=>({...r, estatus:'PENDIENTE', hoja:''}))
+  };
+  currentMonth=val;
+  localStorage.setItem('elev_current_month_v1', currentMonth);
+  saveState();
+  renderMonthSelect();
+  populateFilters();
+  renderAll();
+  closeOverlay('modalMonth');
+  showToast('Mes '+monthLabel(val)+' creado','success');
+});
+
+document.getElementById('btnDeleteMonth').addEventListener('click',()=>{
+  const keys=getMonthKeys();
+  if(keys.length<=1){ showToast('No puedes eliminar el único mes existente','error'); return; }
+  confirmAction('Eliminar mes','¿Eliminar '+monthLabel(currentMonth)+'? Se perderán todos los datos de ese mes.',()=>{
+    delete sharedData.months[currentMonth];
+    currentMonth=getMonthKeys().sort().pop();
+    localStorage.setItem('elev_current_month_v1', currentMonth);
+    saveState();
+    renderMonthSelect();
+    populateFilters();
+    renderAll();
+    showToast('Mes eliminado');
+  });
+});
+
+document.getElementById('monthClose').addEventListener('click',()=>closeOverlay('modalMonth'));
+document.getElementById('monthCancel').addEventListener('click',()=>closeOverlay('modalMonth'));
+
+// ─── TABS ─────────────────────────────────────────────────────────────────────
+document.getElementById('tabContainer').addEventListener('click',e=>{
+  const btn=e.target.closest('.tab'); if(!btn) return;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');
+  currentTab=btn.dataset.tab;
+  populateFilters();
+  renderAll();
+});
+
+// ─── FILTERS ─────────────────────────────────────────────────────────────────
+function populateFilters(){
+  const data=getData();
+  const tecnicos=[...new Set(data.map(r=>r.tecnico).filter(Boolean))].sort();
+  const ubicaciones=[...new Set(data.map(r=>r.ubicacion).filter(Boolean))].sort();
+  const progs=[...new Set(data.map(r=>r.programacion).filter(Boolean))].sort((a,b)=>parseInt(a)-parseInt(b));
+
+  const tSel=document.getElementById('filterTecnico');
+  const uSel=document.getElementById('filterUbicacion');
+  const pSel=document.getElementById('filterProg');
+  const tv=tSel.value, uv=uSel.value, pv=pSel.value;
+
+  tSel.innerHTML='<option value="">Todos los técnicos</option>'+tecnicos.map(t=>`<option value="${t}"${t===tv?'selected':''}>${t}</option>`).join('');
+  uSel.innerHTML='<option value="">Todas las ubicaciones</option>'+ubicaciones.map(u=>`<option value="${u}"${u===uv?'selected':''}>${u}</option>`).join('');
+  pSel.innerHTML='<option value="">Todos los días</option>'+progs.map(p=>`<option value="${p}"${p===pv?'selected':''}>Día ${p}</option>`).join('');
+}
+
+function getFiltered(){
+  let data=getData().map((r,i)=>({...r,_idx:i}));
+  const q=document.getElementById('searchInput').value.toLowerCase();
+  const est=document.getElementById('filterEstatus').value;
+  const tec=document.getElementById('filterTecnico').value;
+  const ubi=document.getElementById('filterUbicacion').value;
+  const pdf=document.getElementById('filterPDF').value;
+  const prog=document.getElementById('filterProg').value;
+  if(q) data=data.filter(r=>r.cliente.toLowerCase().includes(q)||r.tecnico.toLowerCase().includes(q)||r.ubicacion.toLowerCase().includes(q));
+  if(est) data=data.filter(r=>r.estatus===est);
+  if(tec) data=data.filter(r=>r.tecnico===tec);
+  if(ubi) data=data.filter(r=>r.ubicacion===ubi);
+  if(prog) data=data.filter(r=>r.programacion===prog);
+  if(pdf==='con') data=data.filter(r=>!!sharedData.pdfs[pdfKey(currentMonth,currentTab,r.sap,r.cliente)]);
+  if(pdf==='sin') data=data.filter(r=>!sharedData.pdfs[pdfKey(currentMonth,currentTab,r.sap,r.cliente)]);
+  return data;
+}
+
+['searchInput','filterEstatus','filterTecnico','filterUbicacion','filterPDF','filterProg'].forEach(id=>{
+  const el=document.getElementById(id);
+  el.addEventListener('input',renderTable);
+  el.addEventListener('change',renderTable);
+});
+
+// ─── STATS ───────────────────────────────────────────────────────────────────
+function renderStats(){
+  const data=getData();
+  const total=data.length;
+  const real=data.filter(r=>r.estatus==='REALIZADO').length;
+  const pend=total-real;
+  const conPdf=data.filter((_,i)=>!!sharedData.pdfs[pdfKey(currentMonth,currentTab,data[i].sap,data[i].cliente)]).length;
+  const pct=total>0?Math.round(real/total*100):0;
+  document.getElementById('statsGrid').innerHTML=`
+    <div class="stat-card blue"><div class="stat-label">Total clientes</div><div class="stat-value">${total}</div><div class="stat-sub">${monthLabel(currentMonth)}</div></div>
+    <div class="stat-card green"><div class="stat-label">Realizados</div><div class="stat-value">${real}</div><div class="stat-sub">${pct}% completado</div><div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div></div>
+    <div class="stat-card amber"><div class="stat-label">Pendientes</div><div class="stat-value">${pend}</div><div class="stat-sub">Por visitar</div></div>
+    <div class="stat-card teal"><div class="stat-label">Con PDF subido</div><div class="stat-value">${conPdf}</div><div class="stat-sub">Hojas confirmadas</div></div>
+  `;
+}
+
+// ─── TABLE ────────────────────────────────────────────────────────────────────
+function renderTable(){
+  const filtered=getFiltered();
+  const body=document.getElementById('tableBody');
+  const empty=document.getElementById('emptyState');
+  const head=document.getElementById('tableHead');
+  const isCort=currentTab==='cortesia';
+
+  head.innerHTML=`<tr>
+    <th>Cliente</th><th>Ubicación</th><th>Técnico</th><th>Prog.</th><th>Equipos</th>
+    ${isCort?'<th>Tiempo cortesía</th>':''}
+    <th>Estatus</th><th>Hoja serv.</th><th>PDF</th><th style="text-align:center">Acciones</th>
+  </tr>`;
+
+  if(!filtered.length){ body.innerHTML=''; empty.style.display='block'; renderStats(); return; }
+  empty.style.display='none';
+
+  body.innerHTML=filtered.map(r=>{
+    const idx=r._idx;
+    const hasPdf=!!sharedData.pdfs[pdfKey(currentMonth,currentTab,r.sap,r.cliente)];
+    const estatusBadge=r.estatus==='REALIZADO'
+      ?`<span class="badge badge-realizado"><i class="ti ti-check"></i> Realizado</span>`
+      :`<span class="badge badge-pendiente"><i class="ti ti-clock"></i> Pendiente</span>`;
+    const pdfBadge=hasPdf
+      ?`<span class="badge badge-pdf"><i class="ti ti-file-check"></i> PDF</span>`
+      :`<span class="badge badge-sinpdf"><i class="ti ti-file-x"></i> Sin PDF</span>`;
+    const hojaBadge=r.hoja?`<span class="hoja-badge">${r.hoja}</span>`:`<span class="td-small">—</span>`;
+
+    let cortCol='';
+    if(isCort){
+      const m=parseInt(r.cortesiaMeses)||0;
+      const desde=r.cortesiaDesde;
+      let info='—';
+      if(m>0&&desde){
+        const [y,mo]=desde.split('-');
+        const end=new Date(parseInt(y),parseInt(mo)-1+m,1);
+        info=`${m} mes${m>1?'es':''} · hasta ${MONTHS_ES[end.getMonth()]} ${end.getFullYear()}`;
+      } else if(r.cortesia){ info=r.cortesia.length>40?r.cortesia.slice(0,38)+'…':r.cortesia; }
+      cortCol=`<td class="td-small" style="max-width:200px">${info}</td>`;
+    }
+
+    return `<tr>
+      <td class="td-cliente">${r.cliente}</td>
+      <td class="td-small">${r.ubicacion||'—'}</td>
+      <td class="td-small">${r.tecnico||'—'}</td>
+      <td class="td-small">${r.programacion?'Día '+r.programacion:'—'}</td>
+      <td class="td-small">${r.cantidad||'—'} eq.</td>
+      ${cortCol}
+      <td>${estatusBadge}</td>
+      <td>${hojaBadge}</td>
+      <td>${pdfBadge}</td>
+      <td>
+        <div class="actions-cell">
+          <button class="action-btn primary" onclick="openDetail(${idx})" title="Ver / PDF"><i class="ti ti-eye"></i> Ver</button>
+          <button class="action-btn" onclick="openEdit(${idx})" title="Editar"><i class="ti ti-pencil"></i> Editar</button>
+          <button class="action-btn danger" onclick="deleteClient(${idx})" title="Eliminar"><i class="ti ti-trash"></i> Eliminar</button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+
+  renderStats();
+}
+
+function renderAll(){ renderStats(); renderTable(); }
+
+// ─── DETAIL MODAL ────────────────────────────────────────────────────────────
+function openDetail(idx){
+  currentRecordIdx=idx;
+  pendingPDFFile=null;
+  const r=getData()[idx];
+  const key=pdfKey(currentMonth,currentTab,r.sap,r.cliente);
+  const stored=sharedData.pdfs[key];
+
+  document.getElementById('detailTitle').textContent=r.cliente;
+  document.getElementById('detailSubtitle').textContent=`${r.sap||'—'} · ${r.tipo||''} · ${r.ubicacion||''}`;
+
+  // Poblar edición rápida de estatus y hoja de servicio
+  document.getElementById('detailEstatus').value=r.estatus||'PENDIENTE';
+  document.getElementById('detailHoja').value=r.hoja||'';
+
+  const bar=document.getElementById('detailStatusBar');
+  const txt=document.getElementById('detailStatusText');
+  if(r.estatus==='REALIZADO'&&stored){
+    bar.className='status-bar realizado';
+    txt.innerHTML='<i class="ti ti-circle-check" style="margin-right:6px"></i>Visita realizada — PDF subido';
+  } else {
+    bar.className='status-bar pendiente';
+    txt.innerHTML='<i class="ti ti-clock" style="margin-right:6px"></i>Pendiente de visita y hoja de servicio';
+  }
+
+  document.getElementById('detailGrid').innerHTML=`
+    <div class="info-field"><label>Técnico</label><p>${r.tecnico||'—'}</p></div>
+    <div class="info-field"><label>Programación</label><p>${r.programacion?'Día '+r.programacion:'—'}</p></div>
+    <div class="info-field"><label>Equipos</label><p>${r.cantidad||'—'}</p></div>
+    <div class="info-field"><label>Paradas</label><p>${r.paradas||'—'}</p></div>
+    <div class="info-field"><label>Hoja servicio</label><p>${r.hoja||'—'}</p></div>
+    <div class="info-field"><label>Tipo</label><p>${r.tipo||'—'}</p></div>
+    ${r.cortesia?`<div class="info-field" style="grid-column:1/-1"><label>Estado cortesía</label><div class="cortesia-badge">${r.cortesia}</div></div>`:''}
+  `;
+
+  document.getElementById('detailContact').innerHTML=`
+    <div class="info-field" style="grid-column:1/-1"><label>Teléfono</label><p>${r.telefono||'—'}</p></div>
+    <div class="info-field" style="grid-column:1/-1"><label>Correo</label><p style="word-break:break-all">${r.correo||'—'}</p></div>
+  `;
+
+  // PDF area
+  resetPDFZone();
+  if(stored){
+    document.getElementById('pdfDropZone').classList.add('has-file');
+    document.getElementById('pdfIcon').className='ti ti-file-check';
+    document.getElementById('pdfDropText').textContent='Haz clic para reemplazar el PDF';
+    document.getElementById('pdfFileName').textContent=stored.name;
+    document.getElementById('pdfFileName').style.display='block';
+    document.getElementById('pdfConfirmed').style.display='block';
+    document.getElementById('pdfConfirmedName').textContent=stored.name;
+    document.getElementById('pdfActions').style.display='none';
+  } else {
+    document.getElementById('pdfConfirmed').style.display='none';
+    document.getElementById('pdfActions').style.display='none';
+  }
+
+  openOverlay('modalDetail');
+}
+
+function resetPDFZone(){
+  pendingPDFFile=null;
+  const z=document.getElementById('pdfDropZone');
+  z.classList.remove('has-file','drag-over');
+  document.getElementById('pdfIcon').className='ti ti-file-type-pdf';
+  document.getElementById('pdfDropText').textContent='Arrastra el PDF o haz clic para seleccionar';
+  document.getElementById('pdfFileName').style.display='none';
+  document.getElementById('pdfFileName').textContent='';
+  document.getElementById('pdfFileInput').value='';
+  document.getElementById('pdfActions').style.display='none';
+  document.getElementById('pdfConfirmed').style.display='none';
+  document.getElementById('btnSavePDF').style.display='inline-flex';
+}
+
+document.getElementById('pdfFileInput').addEventListener('change',function(){
+  const f=this.files[0];
+  if(!f) return;
+  if(f.type!=='application/pdf'){ showToast('Solo se aceptan archivos PDF','error'); return; }
+  pendingPDFFile=f;
+  const z=document.getElementById('pdfDropZone');
+  z.classList.add('has-file');
+  document.getElementById('pdfIcon').className='ti ti-file-check';
+  document.getElementById('pdfDropText').textContent='Archivo listo para confirmar';
+  document.getElementById('pdfFileName').textContent=f.name;
+  document.getElementById('pdfFileName').style.display='block';
+  document.getElementById('pdfConfirmed').style.display='none';
+  document.getElementById('pdfActions').style.display='flex';
+});
+
+const dz=document.getElementById('pdfDropZone');
+dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('drag-over');});
+dz.addEventListener('dragleave',()=>dz.classList.remove('drag-over'));
+dz.addEventListener('drop',e=>{
+  e.preventDefault(); dz.classList.remove('drag-over');
+  const f=e.dataTransfer.files[0];
+  if(!f||f.type!=='application/pdf'){ showToast('Solo PDF','error'); return; }
+  const dt=new DataTransfer(); dt.items.add(f);
+  document.getElementById('pdfFileInput').files=dt.files;
+  document.getElementById('pdfFileInput').dispatchEvent(new Event('change'));
+});
+
+document.getElementById('btnSavePDF').addEventListener('click',()=>{
+  if(!pendingPDFFile||currentRecordIdx===null) return;
+  const r=getData()[currentRecordIdx];
+  const key=pdfKey(currentMonth,currentTab,r.sap,r.cliente);
+  sharedData.pdfs[key]={name:pendingPDFFile.name, date:new Date().toLocaleDateString('es-DO')};
+  saveState();
+  showToast('PDF registrado correctamente','success');
+  closeOverlay('modalDetail');
+  renderTable();
+});
+
+document.getElementById('btnDeletePDF').addEventListener('click',()=>{
+  pendingPDFFile=null;
+  resetPDFZone();
+  document.getElementById('pdfActions').style.display='none';
+  showToast('Selección cancelada');
+});
+
+document.getElementById('btnRemovePDF').addEventListener('click',()=>{
+  if(currentRecordIdx===null) return;
+  const r=getData()[currentRecordIdx];
+  const key=pdfKey(currentMonth,currentTab,r.sap,r.cliente);
+  confirmAction('Eliminar PDF','¿Eliminar el PDF registrado para "'+r.cliente+'"? El estatus volverá a Pendiente.',()=>{
+    delete sharedData.pdfs[key];
+    saveState();
+    showToast('PDF eliminado');
+    closeOverlay('modalDetail');
+    renderTable();
+  });
+});
+
+document.getElementById('detailClose').addEventListener('click',()=>closeOverlay('modalDetail'));
+document.getElementById('detailCancel').addEventListener('click',()=>closeOverlay('modalDetail'));
+document.getElementById('modalDetail').addEventListener('click',e=>{if(e.target===document.getElementById('modalDetail'))closeOverlay('modalDetail');});
+
+// Guardado rápido: estatus del cliente y hoja de servicio
+document.getElementById('btnSaveQuick').addEventListener('click',()=>{
+  if(currentRecordIdx===null) return;
+  const r=getData()[currentRecordIdx];
+  r.estatus=document.getElementById('detailEstatus').value;
+  r.hoja=document.getElementById('detailHoja').value.trim();
+  saveState();
+  showToast('Estatus y hoja de servicio actualizados','success');
+  renderAll();
+  // Refrescar la vista del modal con los nuevos datos
+  openDetail(currentRecordIdx);
+});
+
+// Botón "Editar": abre el formulario completo de edición del cliente
+document.getElementById('detailEditBtn').addEventListener('click',()=>{
+  if(currentRecordIdx===null) return;
+  closeOverlay('modalDetail');
+  openEdit(currentRecordIdx);
+});
+
+// ─── CLIENT MODAL (add/edit) ──────────────────────────────────────────────────
+document.getElementById('btnAddClient').addEventListener('click',()=>{
+  editingIdx=null;
+  document.getElementById('clientModalTitle').textContent='Agregar cliente';
+  clearClientForm();
+  openOverlay('modalClient');
+});
+
+function openEdit(idx){
+  editingIdx=idx;
+  const r=getData()[idx];
+  document.getElementById('clientModalTitle').textContent='Editar cliente';
+  document.getElementById('fCliente').value=r.cliente||'';
+  document.getElementById('fUbicacion').value=r.ubicacion||'';
+  document.getElementById('fTecnico').value=r.tecnico||'';
+  document.getElementById('fCantidad').value=r.cantidad||'';
+  document.getElementById('fParadas').value=r.paradas||'';
+  document.getElementById('fProg').value=r.programacion||'';
+  document.getElementById('fHoja').value=r.hoja||'';
+  document.getElementById('fSap').value=r.sap||'';
+  document.getElementById('fEstatus').value=r.estatus||'PENDIENTE';
+  document.getElementById('fTipo').value=r.tipo||'Iguala';
+  document.getElementById('fTel').value=r.telefono||'';
+  document.getElementById('fCorreo').value=r.correo||'';
+  document.getElementById('fCortesia').value=r.cortesia||'';
+  document.getElementById('fCortesiaMeses').value=r.cortesiaMeses||'';
+  document.getElementById('fCortesiaDesde').value=r.cortesiaDesde||'';
+  toggleCortesiaFields();
+  openOverlay('modalClient');
+}
+
+function clearClientForm(){
+  ['fCliente','fUbicacion','fTecnico','fCantidad','fParadas','fProg','fHoja','fSap','fTel','fCorreo','fCortesia','fCortesiaMeses','fCortesiaDesde'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('fEstatus').value='PENDIENTE';
+  document.getElementById('fTipo').value=currentTab==='cortesia'?'Cortesia':'Iguala';
+  toggleCortesiaFields();
+}
+
+function toggleCortesiaFields(){
+  const isCort=currentTab==='cortesia'||document.getElementById('fTipo').value==='Cortesia';
+  document.getElementById('cortesiaFieldWrap').style.display=isCort?'flex':'none';
+  document.getElementById('cortesiaMesesWrap').style.display=isCort?'flex':'none';
+}
+
+document.getElementById('fTipo').addEventListener('change',toggleCortesiaFields);
+
+function buildCortesiaText(meses,desde){
+  if(!meses||!desde) return '';
+  const [y,mo]=desde.split('-');
+  const start=new Date(parseInt(y),parseInt(mo)-1,1);
+  const end=new Date(parseInt(y),parseInt(mo)-1+parseInt(meses),1);
+  const mStart=MONTHS_ES[start.getMonth()]; const yStart=start.getFullYear();
+  const mEnd=MONTHS_ES[end.getMonth()-1>=0?end.getMonth()-1:11]; const yEnd=end.getFullYear()+(end.getMonth()===0?-1:0);
+  // end month is exclusive, last month = from+meses-1
+  const realEnd=new Date(parseInt(y),parseInt(mo)-1+parseInt(meses)-1,1);
+  return `${meses} MES${meses>1?'ES':''} DE CORTESIA DESDE ${mStart.toUpperCase()} HASTA ${MONTHS_ES[realEnd.getMonth()].toUpperCase()} ${realEnd.getFullYear()}`;
+}
+
+document.getElementById('clientSave').addEventListener('click',()=>{
+  const cliente=document.getElementById('fCliente').value.trim();
+  if(!cliente){ showToast('El nombre del cliente es obligatorio','error'); return; }
+
+  const meses=parseInt(document.getElementById('fCortesiaMeses').value)||0;
+  const desde=document.getElementById('fCortesiaDesde').value||'';
+  let cortesiaText=document.getElementById('fCortesia').value.trim();
+  if(meses&&desde) cortesiaText=buildCortesiaText(meses,desde);
+
+  const record={
+    cliente,
+    ubicacion:document.getElementById('fUbicacion').value.trim(),
+    tecnico:document.getElementById('fTecnico').value.trim(),
+    cantidad:parseInt(document.getElementById('fCantidad').value)||1,
+    paradas:document.getElementById('fParadas').value.trim(),
+    programacion:document.getElementById('fProg').value.trim(),
+    hoja:document.getElementById('fHoja').value.trim(),
+    sap:document.getElementById('fSap').value.trim(),
+    estatus:document.getElementById('fEstatus').value,
+    tipo:document.getElementById('fTipo').value,
+    telefono:document.getElementById('fTel').value.trim(),
+    correo:document.getElementById('fCorreo').value.trim(),
+    cortesia:cortesiaText,
+    cortesiaMeses:meses,
+    cortesiaDesde:desde
+  };
+
+  const arr=sharedData.months[currentMonth][currentTab];
+  if(editingIdx!==null){
+    arr[editingIdx]=record;
+    showToast('Cliente actualizado','success');
+  } else {
+    arr.push(record);
+    showToast('Cliente agregado','success');
+  }
+  saveState();
+  populateFilters();
+  renderAll();
+  closeOverlay('modalClient');
+});
+
+document.getElementById('clientClose').addEventListener('click',()=>closeOverlay('modalClient'));
+document.getElementById('clientCancel').addEventListener('click',()=>closeOverlay('modalClient'));
+document.getElementById('modalClient').addEventListener('click',e=>{if(e.target===document.getElementById('modalClient'))closeOverlay('modalClient');});
+
+// ─── DELETE CLIENT ────────────────────────────────────────────────────────────
+function deleteClient(idx){
+  const r=getData()[idx];
+  confirmAction('Eliminar cliente','¿Eliminar "'+r.cliente+'" de '+monthLabel(currentMonth)+'? Esta acción no se puede deshacer.',()=>{
+    // Remove PDF if any
+    const key=pdfKey(currentMonth,currentTab,r.sap,r.cliente);
+    delete sharedData.pdfs[key];
+    sharedData.months[currentMonth][currentTab].splice(idx,1);
+    saveState();
+    populateFilters();
+    renderAll();
+    showToast('Cliente eliminado');
+  });
+}
+
+// ─── CONFIRM ─────────────────────────────────────────────────────────────────
+document.getElementById('confirmOk').addEventListener('click',()=>{ if(confirmCallback){confirmCallback();confirmCallback=null;} closeOverlay('modalConfirm'); });
+document.getElementById('confirmCancel').addEventListener('click',()=>closeOverlay('modalConfirm'));
+document.getElementById('confirmClose').addEventListener('click',()=>closeOverlay('modalConfirm'));
+document.getElementById('modalConfirm').addEventListener('click',e=>{if(e.target===document.getElementById('modalConfirm'))closeOverlay('modalConfirm');});
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+// La inicialización (renderMonthSelect, populateFilters, renderAll) ahora ocurre
+// dentro de docRef.onSnapshot, una vez que llegan los datos desde Firebase.
+
+</script>
+</body>
+</html>
